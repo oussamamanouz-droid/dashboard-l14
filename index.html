@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Salle de contrôle — Canpack Nouasser</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/apexcharts/3.45.1/apexcharts.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<style>
+  :root{
+    --bg:#0e1218; --panel:#161c26; --panel-2:#1b2230; --border:#262e3d; --border-soft:#1e2531;
+    --text:#e8ecf1; --text-muted:#7c8695; --text-faint:#4b5568;
+    --cyan:#35c7d6; --cyan-glow:rgba(53,199,214,.35);
+    --amber:#f0a83c; --amber-glow:rgba(240,168,60,.35);
+    --red:#f14c4c; --red-glow:rgba(241,76,76,.4);
+    --green:#4fd17b;
+    --grad-1:rgba(53,199,214,.06); --grad-2:rgba(240,168,60,.05);
+  }
+  [data-theme="light"]{
+    --bg:#f2f4f8; --panel:#ffffff; --panel-2:#eef1f6; --border:#dbe1e9; --border-soft:#e6eaf1;
+    --text:#1b222c; --text-muted:#5b6472; --text-faint:#8892a0;
+    --cyan:#0f8fa6; --cyan-glow:rgba(15,143,166,.18);
+    --amber:#c97a12; --amber-glow:rgba(201,122,18,.18);
+    --red:#d33333; --red-glow:rgba(211,51,51,.2);
+    --green:#2e8f47;
+    --grad-1:rgba(15,143,166,.05); --grad-2:rgba(201,122,18,.04);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: radial-gradient(ellipse 1200px 600px at 15% -10%, var(--grad-1), transparent),
+                radial-gradient(ellipse 900px 500px at 100% 0%, var(--grad-2), transparent), var(--bg);
+    color:var(--text); font-family:'Inter',system-ui,sans-serif; min-height:100vh; -webkit-font-smoothing:antialiased;
+    transition:background-color .2s ease, color .2s ease;
+  }
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  .disp{font-family:'Space Grotesk',sans-serif;}
+
+  .btn-theme{
+    background:var(--panel-2); border:1px solid var(--border); border-radius:6px; color:var(--text);
+    font-family:'IBM Plex Mono',monospace; font-size:12px; padding:9px 14px; cursor:pointer; transition:opacity .15s;
+    display:flex; align-items:center; gap:7px;
+  }
+  .btn-theme:hover{opacity:.8;}
+
+  .grille-courbes{display:grid; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); gap:14px; margin-top:24px;}
+  .carte-courbe{background:var(--panel-2); border:1px solid var(--border-soft); border-radius:10px; padding:16px;}
+  .carte-courbe-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;}
+  .cc-titre{font-size:14px; font-weight:600;}
+  .cc-desc{font-size:11px; color:var(--text-faint); margin-bottom:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .mini-chart{width:100%;}
+
+  header{display:flex; align-items:center; justify-content:space-between; padding:20px 32px; border-bottom:1px solid var(--border-soft); flex-wrap:wrap; gap:12px;}
+  .brand{display:flex; align-items:baseline; gap:12px;}
+  .brand .mark{width:10px;height:10px;border-radius:2px; background:var(--cyan); box-shadow:0 0 12px var(--cyan-glow); transform:rotate(45deg); display:inline-block;}
+  .brand h1{font-size:19px; font-weight:600; margin:0;}
+  .brand .site{color:var(--text-muted); font-size:13px; font-weight:400;}
+  .header-right{display:flex; align-items:center; gap:22px;}
+  .live-pill{display:flex; align-items:center; gap:8px; font-size:11px; letter-spacing:.08em; color:var(--cyan); text-transform:uppercase; font-weight:600;}
+  .live-dot{width:7px;height:7px;border-radius:50%;background:var(--cyan); box-shadow:0 0 8px var(--cyan-glow); animation:pulse-soft 2.4s ease-in-out infinite;}
+  @keyframes pulse-soft{0%,100%{opacity:1;}50%{opacity:.35;}}
+
+  .kpi-bar{display:flex; gap:0; padding:16px 32px; border-bottom:1px solid var(--border-soft); background:var(--panel); flex-wrap:wrap; align-items:center;}
+  .kpi{display:flex; align-items:center; gap:10px; padding-right:32px; margin-right:32px; border-right:1px solid var(--border-soft);}
+  .kpi .dash{width:16px; height:2px; background:var(--kpi-color, var(--text-muted));}
+  .kpi .kval{font-family:'IBM Plex Mono',monospace; font-size:20px; font-weight:500;}
+  .kpi .klabel{font-size:10px; text-transform:uppercase; letter-spacing:.07em; color:var(--text-faint);}
+  .kpi-actions{margin-left:auto; display:flex; gap:10px; flex-wrap:wrap;}
+  .btn-action{
+    background:var(--panel-2); border:1px solid var(--border); border-radius:6px; color:var(--text);
+    font-family:'IBM Plex Mono',monospace; font-size:12px; padding:9px 14px; cursor:pointer; transition:opacity .15s;
+  }
+  .btn-action:hover{opacity:.8;}
+  .btn-action.accent{background:var(--amber); color:#241a05; border-color:var(--amber); font-weight:600;}
+  .btn-action.cyan{background:var(--cyan); color:#0e1218; border-color:var(--cyan); font-weight:600;}
+
+  .breadcrumb{display:flex; align-items:center; gap:10px; padding:14px 32px; border-bottom:1px solid var(--border-soft); flex-wrap:wrap;}
+  .breadcrumb .lien{color:var(--cyan); cursor:pointer; font-family:'IBM Plex Mono',monospace; font-size:13px;}
+  .breadcrumb .lien:hover{text-decoration:underline;}
+  .breadcrumb .sep{color:var(--text-faint);}
+  .breadcrumb .actuel{color:var(--text); font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:14px;}
+
+  .grille-zones{display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:14px; padding:24px 32px;}
+  .carte-zone{
+    background:var(--panel); border:1px solid var(--border-soft); border-radius:10px; padding:20px;
+    cursor:pointer; transition:all .15s ease;
+  }
+  .carte-zone:hover{background:var(--panel-2); border-color:var(--cyan);}
+  .carte-zone .nom-zone{font-family:'Space Grotesk',sans-serif; font-size:16px; font-weight:600; margin-bottom:10px;}
+  .carte-zone .stats-zone{display:flex; gap:14px; font-family:'IBM Plex Mono',monospace; font-size:11px;}
+  .carte-zone .stat{display:flex; align-items:center; gap:5px;}
+  .carte-zone .stat .pt{width:6px; height:6px; border-radius:50%;}
+  .carte-zone .nb-moteurs{color:var(--text-faint); font-size:11px; margin-top:8px;}
+
+  .filtres{display:flex; align-items:center; gap:12px; padding:14px 32px; border-bottom:1px solid var(--border-soft); flex-wrap:wrap;}
+  .pill-group{display:flex; gap:6px;}
+  .pill{
+    background:var(--panel-2); border:1px solid var(--border); border-radius:20px; color:var(--text-muted);
+    font-family:'IBM Plex Mono',monospace; font-size:12px; padding:8px 16px; cursor:pointer; transition:all .15s;
+  }
+  .pill.active{background:var(--cyan); color:#0e1218; border-color:var(--cyan); font-weight:600;}
+  .filtres input[type=text]{
+    background:var(--panel-2); border:1px solid var(--border); border-radius:6px; color:var(--text);
+    font-family:'IBM Plex Mono',monospace; font-size:13px; padding:9px 12px; outline:none; min-width:200px;
+  }
+  .compteur{margin-left:auto; font-size:12px; color:var(--text-muted); font-family:'IBM Plex Mono',monospace;}
+
+  .strip{display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:1px; background:var(--border-soft); max-height:420px; overflow-y:auto;}
+  .tile{background:var(--panel); padding:14px 16px; cursor:pointer; border:1px solid transparent; transition:background .15s ease; position:relative; overflow:hidden;}
+  .tile:hover{background:var(--panel-2);}
+  .tile-top{display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;}
+  .tile-id{font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:13px;}
+  .tile-desc{font-size:10px; color:var(--text-faint); margin-bottom:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .led{width:8px; height:8px; border-radius:50%; background:var(--tile-accent, var(--cyan)); box-shadow:0 0 10px var(--tile-glow, var(--cyan-glow));}
+  .led.blink-slow{animation:blink 2.6s steps(1) infinite;}
+  .led.blink-fast{width:11px; height:11px; animation:blink 0.7s steps(1) infinite, pulse-glow 0.7s ease-in-out infinite;}
+  @keyframes blink{0%,49%{opacity:1;}50%,100%{opacity:.2;}}
+  @keyframes pulse-glow{0%,100%{box-shadow:0 0 6px var(--tile-glow, var(--red-glow));}50%{box-shadow:0 0 22px 4px var(--tile-glow, var(--red-glow));}}
+  .tile.est-critique{animation:tile-alarme 1.4s ease-in-out infinite;}
+  @keyframes tile-alarme{0%,100%{background:var(--panel);}50%{background:#241010;}}
+  .tile-niveau{font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--tile-accent, var(--cyan)); font-weight:600; margin-bottom:4px;}
+  .tile-h{display:flex; align-items:baseline; gap:4px;}
+  .tile-h .val{font-family:'IBM Plex Mono',monospace; font-size:18px; font-weight:500;}
+  .tile-h .unit{font-size:10px; color:var(--text-faint);}
+  .tile-bar{height:3px; background:var(--border); border-radius:2px; margin-top:7px; overflow:hidden;}
+  .tile-bar-fill{height:100%; background:var(--tile-accent, var(--cyan)); border-radius:2px;}
+
+  .bandeau-alarme{display:none; align-items:center; gap:12px; background:#2a1010; border-bottom:1px solid var(--red); padding:9px 32px; overflow:hidden; white-space:nowrap;}
+  .bandeau-alarme.actif{display:flex;}
+  .bandeau-alarme .icone-alarme{width:9px; height:9px; border-radius:50%; background:var(--red); flex-shrink:0; box-shadow:0 0 10px var(--red-glow); animation:blink 0.7s steps(1) infinite;}
+  .bandeau-alarme .texte-alarme{font-family:'IBM Plex Mono',monospace; font-size:12.5px; color:#ffb4b4; overflow:hidden; text-overflow:ellipsis;}
+
+  main{padding:26px 32px 48px;}
+  .detail-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; flex-wrap:wrap; gap:14px;}
+  .detail-title{display:flex; align-items:center; gap:14px; flex-wrap:wrap;}
+  .detail-title h2{font-family:'Space Grotesk',sans-serif; font-size:24px; margin:0; font-weight:600;}
+  .detail-title .sous-titre{font-size:12.5px; color:var(--text-muted); font-family:'IBM Plex Mono',monospace;}
+  .badge{font-size:11px; text-transform:uppercase; letter-spacing:.08em; font-weight:600; padding:5px 11px; border-radius:20px; border:1px solid currentColor;}
+  .meta-row{display:flex; gap:28px; flex-wrap:wrap;}
+  .meta-item{text-align:right;}
+  .meta-item .label{font-size:10.5px; text-transform:uppercase; letter-spacing:.07em; color:var(--text-faint);}
+  .meta-item .value{font-family:'IBM Plex Mono',monospace; font-size:15px; margin-top:3px;}
+
+  .grid-main{display:grid; grid-template-columns:2.1fr 1fr; gap:20px;}
+  @media(max-width:980px){.grid-main{grid-template-columns:1fr;}}
+
+  .panel{background:var(--panel); border:1px solid var(--border-soft); border-radius:10px; padding:22px; margin-bottom:20px;}
+  .panel-title{font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--text-muted); font-weight:600; margin:0 0 16px; display:flex; justify-content:space-between; align-items:center;}
+
+  .gauge-row{display:flex; gap:22px; margin-bottom:20px;}
+  .gauge{flex:1;}
+  .gauge .g-label{font-size:11px; color:var(--text-faint); text-transform:uppercase; letter-spacing:.06em; margin-bottom:6px;}
+  .gauge .g-track{height:6px; background:var(--border); border-radius:3px; overflow:hidden; position:relative;}
+  .gauge .g-fill{height:100%; border-radius:3px;}
+  .gauge .g-val{font-family:'IBM Plex Mono',monospace; font-size:13px; margin-top:6px; color:var(--text);}
+  .gauge.gauge-rul .g-val{font-size:20px; font-weight:500; margin-top:2px;}
+
+  .form-inline{display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end;}
+  .f-field{display:flex; flex-direction:column; gap:6px; min-width:110px;}
+  .f-field label{font-size:10.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-faint);}
+  .f-field select, .f-field input{
+    background:var(--panel-2); border:1px solid var(--border); border-radius:6px; color:var(--text);
+    font-family:'IBM Plex Mono',monospace; font-size:13px; padding:9px 10px; outline:none; min-width:100px;
+  }
+  .f-field select:focus, .f-field input:focus{border-color:var(--cyan);}
+  .form-inline button{
+    background:var(--cyan); color:#0e1218; border:none; border-radius:6px; font-family:'Space Grotesk',sans-serif;
+    font-weight:600; font-size:13px; padding:11px 22px; cursor:pointer; transition:opacity .15s ease; height:38px;
+  }
+  .form-inline button:hover{opacity:.85;}
+  .form-inline button:disabled{opacity:.5; cursor:default;}
+  .f-statut{margin-top:12px; font-size:12.5px; font-family:'IBM Plex Mono',monospace; min-height:16px;}
+  .lien-toggle{color:var(--cyan); cursor:pointer; font-size:12px; font-family:'IBM Plex Mono',monospace;}
+  .lien-toggle:hover{text-decoration:underline;}
+  .panel-repliable{display:none;}
+  .panel-repliable.ouvert{display:block;}
+
+  .console{max-height:520px; overflow-y:auto; font-family:'IBM Plex Mono',monospace; font-size:12px;}
+  .console::-webkit-scrollbar{width:6px;}
+  .console::-webkit-scrollbar-thumb{background:var(--border); border-radius:3px;}
+  .log-line{display:grid; grid-template-columns:64px 1fr; gap:10px; padding:9px 0; border-bottom:1px solid var(--border-soft); line-height:1.5;}
+  .log-line:last-child{border-bottom:none;}
+  .log-date{color:var(--text-faint);}
+  .log-vals{color:var(--text-muted);}
+  .log-diag{display:block; margin-top:2px;}
+
+  .missions-resume{display:flex; gap:14px; margin-bottom:18px; flex-wrap:wrap;}
+  .resume-chip{display:flex; flex-direction:column; gap:2px; background:var(--panel-2); border:1px solid var(--border); border-radius:8px; padding:12px 20px; min-width:150px;}
+  .resume-chip .rc-val{font-family:'IBM Plex Mono',monospace; font-size:22px; font-weight:600;}
+  .resume-chip .rc-label{font-size:10.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-faint);}
+  .badge-petit{font-size:10px; text-transform:uppercase; letter-spacing:.05em; font-weight:600; padding:3px 9px; border-radius:12px; border:1px solid currentColor; white-space:nowrap;}
+
+  table.saisie-excel{width:100%; border-collapse:collapse; font-family:'IBM Plex Mono',monospace; font-size:12.5px;}
+  table.saisie-excel th, table.saisie-excel td{border:1px solid var(--border); padding:8px 10px; text-align:left;}
+  table.saisie-excel th{background:var(--panel-2); color:var(--text-muted); font-size:10.5px; text-transform:uppercase; letter-spacing:.05em;}
+  table.saisie-excel input{
+    width:80px; background:var(--panel-2); border:1px solid var(--border); border-radius:4px; color:var(--text);
+    font-family:'IBM Plex Mono',monospace; font-size:12.5px; padding:6px 8px; outline:none;
+  }
+  table.saisie-excel input:focus{border-color:var(--cyan);}
+  table.saisie-excel tbody tr:hover{background:var(--panel-2);}
+  .excel-wrap{max-height:480px; overflow-y:auto; border:1px solid var(--border-soft); border-radius:8px;}
+
+  footer{padding:18px 32px; border-top:1px solid var(--border-soft); color:var(--text-faint); font-size:11.5px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;}
+  ::selection{background:var(--cyan-glow);}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="mark"></span>
+    <h1>Canpack Morocco <span class="site">/ atelier électrique</span></h1>
+  </div>
+  <div class="header-right">
+    <div class="live-pill" id="statut-pill"><span class="live-dot"></span><span class="statut-texte">Connexion...</span></div>
+    <div class="clock mono" id="horloge">--:--:--</div>
+    <button class="btn-theme" id="btn-theme">🌙 <span id="btn-theme-texte">Mode clair</span></button>
+  </div>
+</header>
+
+<div class="bandeau-alarme" id="bandeau-alarme">
+  <span class="icone-alarme"></span>
+  <span class="texte-alarme" id="texte-alarme"></span>
+</div>
+
+<div class="kpi-bar">
+  <div class="kpi" style="--kpi-color:var(--cyan)"><span class="dash"></span><div><div class="kval" id="kpi-total">0</div><div class="klabel">Moteurs suivis</div></div></div>
+  <div class="kpi" style="--kpi-color:var(--green)"><span class="dash"></span><div><div class="kval" id="kpi-normal">0</div><div class="klabel">Normal</div></div></div>
+  <div class="kpi" style="--kpi-color:var(--amber)"><span class="dash"></span><div><div class="kval" id="kpi-alerte">0</div><div class="klabel">À surveiller</div></div></div>
+  <div class="kpi" style="--kpi-color:var(--red)"><span class="dash"></span><div><div class="kval" id="kpi-critique">0</div><div class="klabel">Critique</div></div></div>
+  <div class="kpi-actions">
+    <button class="btn-action cyan" id="btn-saisie-tableau">Saisie tableau (Excel)</button>
+    <button class="btn-action accent" id="btn-rapport">Missions techniciens</button>
+  </div>
+</div>
+
+<div class="breadcrumb">
+  <span class="lien" id="lien-zones">Toutes les zones</span>
+  <span class="sep" id="sep-1" style="display:none;">›</span>
+  <span class="actuel" id="fil-actuel"></span>
+</div>
+
+<div id="vue-zones" class="grille-zones"></div>
+
+<div id="vue-zone-detail" style="display:none;">
+  <div class="filtres">
+    <div class="pill-group" id="filtre-statut-group">
+      <span class="pill active" data-statut="TOUS">Tous</span>
+      <span class="pill" data-statut="NORMAL">Normal</span>
+      <span class="pill" data-statut="ALERTE">Alerte</span>
+      <span class="pill" data-statut="CRITIQUE">Critique</span>
+    </div>
+    <input type="text" id="filtre-recherche" placeholder="Rechercher un code moteur...">
+    <span class="lien-toggle" id="btn-ajouter-moteur">+ Ajouter un moteur à cette zone</span>
+    <div class="compteur"><b id="nb-affiches">0</b> / <span id="nb-total">0</span> moteurs</div>
+  </div>
+
+  <div class="panel panel-repliable" id="panel-ajout-moteur" style="margin:0 32px 0;">
+    <p class="panel-title">Ajouter un nouveau moteur</p>
+    <form id="form-ajout-moteur" class="form-inline">
+      <div class="f-field"><label>Code</label><input type="text" id="am-code" placeholder="ex: M1099" required></div>
+      <div class="f-field"><label>Description</label><input type="text" id="am-description" placeholder="ex: Nouveau blower"></div>
+      <div class="f-field"><label>Seuil vib. alerte</label><input type="number" step="0.1" id="am-vib-alerte" value="4.5"></div>
+      <div class="f-field"><label>Seuil vib. critique</label><input type="number" step="0.1" id="am-vib-critique" value="7.0"></div>
+      <div class="f-field"><label>Seuil temp. alerte</label><input type="number" step="1" id="am-temp-alerte" value="60"></div>
+      <div class="f-field"><label>Seuil temp. critique</label><input type="number" step="1" id="am-temp-critique" value="70"></div>
+      <button type="submit">Ajouter</button>
+    </form>
+    <div class="f-statut" id="am-statut"></div>
+  </div>
+
+  <div class="strip" id="strip"></div>
+</div>
+
+<div id="vue-saisie-tableau" style="display:none; padding:24px 32px;">
+  <div class="panel">
+    <p class="panel-title">Saisie tableau — plusieurs moteurs à la fois</p>
+    <div class="form-inline" style="margin-bottom:16px;">
+      <div class="f-field"><label>Zone</label><select id="et-zone"></select></div>
+      <div class="f-field"><label>Date de la mesure</label><input type="date" id="et-date"></div>
+      <button id="et-enregistrer">Enregistrer le tableau</button>
+    </div>
+    <div class="excel-wrap">
+      <table class="saisie-excel">
+        <thead><tr><th>Moteur</th><th>Description</th><th>Vib. DE (mm/s)</th><th>Vib. NDE (mm/s)</th><th>Température (°C)</th></tr></thead>
+        <tbody id="et-corps"></tbody>
+      </table>
+    </div>
+    <div class="f-statut" id="et-statut"></div>
+  </div>
+</div>
+
+<div id="vue-missions" style="display:none; padding:24px 32px;">
+  <div class="panel">
+    <p class="panel-title">
+      <span>Missions techniciens — interventions à planifier</span>
+      <button class="btn-action cyan" id="btn-export-excel">Télécharger le rapport Excel</button>
+    </p>
+    <div class="missions-resume" id="missions-resume"></div>
+    <div class="excel-wrap">
+      <table class="saisie-excel" id="table-missions">
+        <thead>
+          <tr>
+            <th>Zone</th><th>Moteur</th><th>Description</th><th>Statut</th><th>Priorité</th>
+            <th>Diagnostic</th><th>RUL estimée</th><th>Vib. DE</th><th>Vib. NDE</th><th>Température</th>
+          </tr>
+        </thead>
+        <tbody id="corps-missions"></tbody>
+      </table>
+    </div>
+
+    <p class="panel-title" style="margin-top:26px;">Courbes d'évolution — vibration &amp; température par machine</p>
+    <div class="grille-courbes" id="grille-courbes-missions"></div>
+  </div>
+</div>
+
+<main id="vue-detail-moteur" style="display:none;">
+  <div class="detail-head">
+    <div class="detail-title">
+      <h2 id="dt-titre">—</h2>
+      <span class="sous-titre" id="dt-description"></span>
+      <span class="badge" id="dt-badge">—</span>
+    </div>
+    <div class="meta-row">
+      <div class="meta-item"><div class="label">Vib. DE</div><div class="value" id="dt-vibde">—</div></div>
+      <div class="meta-item"><div class="label">Vib. NDE</div><div class="value" id="dt-vibnde">—</div></div>
+      <div class="meta-item"><div class="label">Température</div><div class="value" id="dt-temp">—</div></div>
+    </div>
+  </div>
+
+  <div class="grid-main">
+    <div>
+      <div class="panel">
+        <p class="panel-title">Évolution — % du seuil critique</p>
+        <div class="gauge-row">
+          <div class="gauge">
+            <div class="g-label">Indice de santé composite H(t)</div>
+            <div class="g-track"><div class="g-fill" id="gauge-h" style="width:0%"></div></div>
+            <div class="g-val" id="gauge-h-val">—</div>
+          </div>
+          <div class="gauge gauge-rul">
+            <div class="g-label">Durée de vie résiduelle estimée (RUL)</div>
+            <div class="g-val" id="gauge-rul-val">—</div>
+          </div>
+        </div>
+        <div id="chart"></div>
+      </div>
+
+      <div class="panel">
+        <p class="panel-title">Saisie rapide — <span id="sr-moteur-nom"></span></p>
+        <form id="form-saisie" class="form-inline">
+          <div class="f-field"><label>Vib. DE (mm/s)</label><input type="number" step="0.01" min="0" id="f-vibde" required></div>
+          <div class="f-field"><label>Vib. NDE (mm/s)</label><input type="number" step="0.01" min="0" id="f-vibnde" required></div>
+          <div class="f-field"><label>Température (°C)</label><input type="number" step="0.1" min="0" id="f-temp" required></div>
+          <button type="submit" id="f-submit">Enregistrer</button>
+        </form>
+        <div class="f-statut" id="f-statut"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <p class="panel-title">Journal des mesures — <span id="console-moteur">—</span></p>
+      <div class="console" id="console"></div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <span>Données lues en direct depuis MySQL (via l'API Node-RED) · seuils individuels par moteur · <span id="footer-nb">113</span> moteurs suivis</span>
+  <span id="derniere-maj">—</span>
+</footer>
+
+<script>
+const API_URL = "http://localhost:1880/api/mesures";
+const ZONES_URL = "http://localhost:1880/api/zones-moteurs";
+const POST_URL = "http://localhost:1880/api/mesures";
+const POST_MOTEUR_URL = "http://localhost:1880/api/moteurs";
+const POST_LOT_URL = "http://localhost:1880/api/mesures-lot";
+const INTERVALLE_RAFRAICHISSEMENT_MS = 10000;
+
+let ZONES_MOTEURS = {};
+let DONNEES = {};
+let zoneActive = null;
+let moteurActif = null;
+let filtreStatut = "TOUS";
+let vueCourante = "zones";
+
+const COULEUR = { NORMAL: "#4fd17b", ALERTE: "#f0a83c", CRITIQUE: "#f14c4c" };
+const GLOW    = { NORMAL: "rgba(79,209,123,.35)", ALERTE: "rgba(240,168,60,.35)", CRITIQUE: "rgba(241,76,76,.4)" };
+
+let chart = null;
+let modeActuel = "dark";
+let graphiquesMissions = {};
+
+function afficherVue(nom){
+  vueCourante = nom;
+  document.getElementById("vue-zones").style.display = nom === "zones" ? "grid" : "none";
+  document.getElementById("vue-zone-detail").style.display = nom === "zone-detail" ? "block" : "none";
+  document.getElementById("vue-saisie-tableau").style.display = nom === "saisie-tableau" ? "block" : "none";
+  document.getElementById("vue-missions").style.display = nom === "missions" ? "block" : "none";
+  document.getElementById("vue-detail-moteur").style.display = nom === "detail-moteur" ? "block" : "none";
+
+  const sep = document.getElementById("sep-1");
+  const actuel = document.getElementById("fil-actuel");
+  if (nom === "zones") { sep.style.display = "none"; actuel.textContent = ""; }
+  else if (nom === "zone-detail") { sep.style.display = "inline"; actuel.textContent = zoneActive; }
+  else if (nom === "saisie-tableau") { sep.style.display = "inline"; actuel.textContent = "Saisie tableau"; }
+  else if (nom === "missions") { sep.style.display = "inline"; actuel.textContent = "Missions techniciens"; }
+  else if (nom === "detail-moteur") { sep.style.display = "inline"; actuel.textContent = moteurActif + (zoneActive ? " (" + zoneActive + ")" : ""); }
+}
+document.getElementById("lien-zones").addEventListener("click", () => { zoneActive = null; afficherVue("zones"); construireVueZones(); });
+
+async function chargerZonesMoteurs(){
+  try{
+    const reponse = await fetch(ZONES_URL, { cache: "no-store" });
+    ZONES_MOTEURS = await reponse.json();
+    remplirSelectZoneTableau();
+  } catch(err){ console.error("Impossible de charger les zones/moteurs :", err); }
+}
+
+function remplirSelectZoneTableau(){
+  const select = document.getElementById("et-zone");
+  select.innerHTML = "";
+  Object.keys(ZONES_MOTEURS).sort().forEach(zone => {
+    const opt = document.createElement("option");
+    opt.value = zone; opt.textContent = zone;
+    select.appendChild(opt);
+  });
+  select.value = zoneActive || (select.options[0] ? select.options[0].value : "");
+  construireTableauExcel();
+}
+document.getElementById("et-zone").addEventListener("change", construireTableauExcel);
+
+async function chargerDonnees(){
+  try{
+    const reponse = await fetch(API_URL, { cache: "no-store" });
+    if(!reponse.ok) throw new Error("HTTP " + reponse.status);
+    const donneesRecues = await reponse.json();
+    DONNEES = donneesRecues;
+    definirStatut(true, "Flux actif");
+    majKPI();
+    if (vueCourante === "zones") construireVueZones();
+    if (vueCourante === "zone-detail") construireStrip();
+    if (vueCourante === "missions") construireVueMissions();
+    if (vueCourante === "detail-moteur" && moteurActif) render();
+  } catch(err){
+    definirStatut(false, "Connexion API impossible (" + err.message + ")");
+    console.error("Erreur de chargement :", err);
+  }
+}
+
+function definirStatut(ok, texte){
+  const pill = document.getElementById("statut-pill");
+  pill.querySelector(".statut-texte").textContent = texte;
+  pill.style.color = ok ? "var(--cyan)" : "var(--red)";
+  pill.querySelector(".live-dot").style.background = ok ? "var(--cyan)" : "var(--red)";
+}
+
+function dernierIndex(m){ return DONNEES[m] ? DONNEES[m].niveau.length - 1 : -1; }
+
+// --- Regression exponentielle H(t)=a.e^(b.t) sur l'historique de l'indice de sante H(t),
+// avec repli en regression lineaire simple si aucune degradation exponentielle nette n'est detectee.
+// Calculee cote client car le champ "rul" n'est pas toujours fourni par l'API. ---
+function calculerRUL(dates, hValeurs){
+  const dernierH = hValeurs[hValeurs.length - 1];
+
+  if (dernierH >= 1.0) {
+    return { jours: 0, texte: "Seuil critique déjà atteint — intervention immédiate", urgence: "urgent" };
+  }
+  if (!dates || dates.length < 3) {
+    return { jours: null, texte: "Historique insuffisant (minimum 3 mesures) pour estimer une échéance", urgence: "inconnu" };
+  }
+
+  const t0 = new Date(dates[0]).getTime();
+  const jours = dates.map(d => (new Date(d).getTime() - t0) / 86400000);
+  const n = jours.length;
+  const dernierJour = jours[n - 1];
+
+  const lnH = hValeurs.map(h => Math.log(Math.max(h, 1e-3)));
+  const sommeX = jours.reduce((a,b)=>a+b, 0);
+  const sommeY = lnH.reduce((a,b)=>a+b, 0);
+  const sommeXY = jours.reduce((s,x,i)=>s + x*lnH[i], 0);
+  const sommeXX = jours.reduce((s,x)=>s + x*x, 0);
+  const denominateur = n*sommeXX - sommeX*sommeX;
+
+  if (denominateur !== 0) {
+    const b = (n*sommeXY - sommeX*sommeY) / denominateur;
+    if (b > 0) {
+      const lnA = (sommeY - b*sommeX) / n;
+      const a = Math.exp(lnA);
+      const jourCritique = Math.log(1/a) / b;
+      const rul = Math.max(jourCritique - dernierJour, 0);
+      return { jours: Math.round(rul), texte: `Intervention recommandée sous ${Math.round(rul)} jour(s)`,
+               urgence: rul < 15 ? "urgent" : rul < 30 ? "attention" : "ok" };
+    }
+  }
+
+  const sommeYh = hValeurs.reduce((a,b)=>a+b, 0);
+  const sommeXYh = jours.reduce((s,x,i)=>s + x*hValeurs[i], 0);
+  const denomLin = n*sommeXX - sommeX*sommeX;
+
+  if (denomLin !== 0) {
+    const pente = (n*sommeXYh - sommeX*sommeYh) / denomLin;
+    if (pente > 0.0005) {
+      const ordonnee = (sommeYh - pente*sommeX) / n;
+      const jourCritiqueLin = (1.0 - ordonnee) / pente;
+      const rulLin = jourCritiqueLin - dernierJour;
+      if (rulLin > 0) {
+        return { jours: Math.round(rulLin), texte: `Intervention recommandée sous ${Math.round(rulLin)} jour(s) (estimation prudente)`,
+                 urgence: rulLin < 15 ? "urgent" : rulLin < 30 ? "attention" : "ok" };
+      }
+    }
+  }
+
+  return { jours: null, texte: "Aucune dégradation significative détectée — pas d'intervention prévue à court terme", urgence: "ok" };
+}
+
+function infoRUL(m){
+  const i = dernierIndex(m);
+  const d = DONNEES[m];
+  const niveau = d.niveau[i];
+
+  if (niveau === "CRITIQUE") return { texte: "Seuil critique atteint — intervention immédiate", court: "Urgent", couleur: "var(--red)", jours: 0 };
+
+  // Le RUL est toujours calculé localement par calculerRUL() à partir de l'historique H(t) —
+  // le champ "rul" de l'API n'étant pas systématiquement fourni.
+  const calc = calculerRUL(d.dates, d.h);
+  if (calc.jours === null) return { texte: calc.texte, court: (calc.urgence === "ok" ? "Pas de dégradation" : "Historique insuffisant"), couleur: "var(--text-muted)", jours: null };
+  const couleur = calc.urgence === "urgent" ? "var(--red)" : calc.urgence === "attention" ? "var(--amber)" : "var(--cyan)";
+  return { texte: calc.texte, court: `${calc.jours} j`, couleur, jours: calc.jours };
+}
+
+function construireVueZones(){
+  const conteneur = document.getElementById("vue-zones");
+  conteneur.innerHTML = "";
+  Object.keys(ZONES_MOTEURS).sort().forEach(zone => {
+    const moteursDeZone = ZONES_MOTEURS[zone];
+    let nbNormal = 0, nbAlerte = 0, nbCritique = 0;
+    moteursDeZone.forEach(m => {
+      if (!DONNEES[m]) return;
+      const niv = DONNEES[m].niveau[dernierIndex(m)];
+      if (niv === "NORMAL") nbNormal++; else if (niv === "ALERTE") nbAlerte++; else if (niv === "CRITIQUE") nbCritique++;
+    });
+    const carte = document.createElement("div");
+    carte.className = "carte-zone";
+    carte.onclick = () => { zoneActive = zone; filtreStatut = "TOUS"; afficherVue("zone-detail"); construireStrip(); };
+    carte.innerHTML = `
+      <div class="nom-zone">${zone}</div>
+      <div class="stats-zone">
+        <span class="stat"><span class="pt" style="background:var(--green)"></span>${nbNormal}</span>
+        <span class="stat"><span class="pt" style="background:var(--amber)"></span>${nbAlerte}</span>
+        <span class="stat"><span class="pt" style="background:var(--red)"></span>${nbCritique}</span>
+      </div>
+      <div class="nb-moteurs">${moteursDeZone.length} moteur(s)</div>
+    `;
+    conteneur.appendChild(carte);
+  });
+}
+
+document.querySelectorAll("#filtre-statut-group .pill").forEach(p => {
+  p.addEventListener("click", () => {
+    document.querySelectorAll("#filtre-statut-group .pill").forEach(x => x.classList.remove("active"));
+    p.classList.add("active");
+    filtreStatut = p.dataset.statut;
+    construireStrip();
+  });
+});
+document.getElementById("filtre-recherche").addEventListener("input", construireStrip);
+
+document.getElementById("btn-ajouter-moteur").addEventListener("click", () => {
+  document.getElementById("panel-ajout-moteur").classList.toggle("ouvert");
+});
+
+document.getElementById("form-ajout-moteur").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const statut = document.getElementById("am-statut");
+  const corps = {
+    zone: zoneActive,
+    code: document.getElementById("am-code").value.trim(),
+    description: document.getElementById("am-description").value.trim(),
+    seuilVibAlerte: parseFloat(document.getElementById("am-vib-alerte").value),
+    seuilVibCritique: parseFloat(document.getElementById("am-vib-critique").value),
+    seuilTempAlerte: parseFloat(document.getElementById("am-temp-alerte").value),
+    seuilTempCritique: parseFloat(document.getElementById("am-temp-critique").value),
+  };
+  statut.textContent = "Ajout en cours..."; statut.style.color = "";
+  try{
+    const reponse = await fetch(POST_MOTEUR_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
+    const donnees = await reponse.json();
+    if(!reponse.ok) throw new Error(donnees.erreur || ("HTTP " + reponse.status));
+    statut.style.color = "var(--cyan)";
+    statut.textContent = `Moteur ${donnees.moteur} ajouté à la zone ${donnees.zone}.`;
+    document.getElementById("form-ajout-moteur").reset();
+    await chargerZonesMoteurs();
+    construireStrip();
+  } catch(err){
+    statut.style.color = "var(--red)";
+    statut.textContent = "Erreur : " + err.message;
+  }
+});
+
+function moteurCorrespondFiltres(m){
+  const recherche = document.getElementById("filtre-recherche").value.trim().toUpperCase();
+  if (!DONNEES[m]) return filtreStatut === "TOUS" && (!recherche || m.toUpperCase().includes(recherche));
+  const niveau = DONNEES[m].niveau[dernierIndex(m)];
+  if (filtreStatut !== "TOUS" && niveau !== filtreStatut) return false;
+  if (recherche && !m.toUpperCase().includes(recherche)) return false;
+  return true;
+}
+
+function construireStrip(){
+  const strip = document.getElementById("strip");
+  strip.innerHTML = "";
+  const moteursDeZone = (ZONES_MOTEURS[zoneActive] || []);
+  const moteursAffiches = moteursDeZone.filter(moteurCorrespondFiltres);
+  document.getElementById("nb-affiches").textContent = moteursAffiches.length;
+  document.getElementById("nb-total").textContent = moteursDeZone.length;
+
+  moteursAffiches.sort().forEach(m => {
+    const aDesDonnees = !!DONNEES[m];
+    const i = aDesDonnees ? dernierIndex(m) : -1;
+    const niveau = aDesDonnees ? DONNEES[m].niveau[i] : "NORMAL";
+    const h = aDesDonnees ? DONNEES[m].h[i] : 0;
+    const couleur = COULEUR[niveau] || COULEUR.NORMAL;
+
+    const tile = document.createElement("div");
+    tile.className = "tile" + (niveau === "CRITIQUE" ? " est-critique" : "");
+    tile.style.setProperty("--tile-accent", couleur);
+    tile.style.setProperty("--tile-glow", GLOW[niveau] || GLOW.NORMAL);
+    tile.onclick = () => { moteurActif = m; afficherVue("detail-moteur"); render(); };
+    const ledClass = niveau === "CRITIQUE" ? "led blink-fast" : (niveau === "ALERTE" ? "led blink-slow" : "led");
+    const rul = aDesDonnees ? infoRUL(m) : { court: "Pas de données", couleur: "var(--text-faint)" };
+
+    tile.innerHTML = `
+      <div class="tile-top"><span class="tile-id disp">${m}</span><span class="${ledClass}"></span></div>
+      <div class="tile-desc">${aDesDonnees ? (DONNEES[m].description || '') : 'Aucune mesure encore'}</div>
+      <div class="tile-niveau">${niveau}</div>
+      <div class="tile-h"><span class="val">${Math.round(h*100)}</span><span class="unit">% H(t)</span></div>
+      <div class="tile-bar"><div class="tile-bar-fill" style="width:${Math.min(h*100,130)/1.3}%"></div></div>
+      <div class="mono" style="color:${rul.couleur}; font-size:10px; margin-top:6px;">${rul.court}</div>
+    `;
+    strip.appendChild(tile);
+  });
+}
+
+document.getElementById("btn-saisie-tableau").addEventListener("click", () => {
+  afficherVue("saisie-tableau");
+  document.getElementById("et-date").value = new Date().toISOString().slice(0,10);
+  remplirSelectZoneTableau();
+});
+
+function construireTableauExcel(){
+  const zone = document.getElementById("et-zone").value;
+  const corps = document.getElementById("et-corps");
+  corps.innerHTML = "";
+  (ZONES_MOTEURS[zone] || []).slice().sort().forEach(m => {
+    const description = DONNEES[m] ? (DONNEES[m].description || "") : "";
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td class="mono">${m}</td>
+      <td>${description}</td>
+      <td><input type="number" step="0.01" min="0" data-moteur="${m}" data-champ="vibDE"></td>
+      <td><input type="number" step="0.01" min="0" data-moteur="${m}" data-champ="vibNDE"></td>
+      <td><input type="number" step="0.1" min="0" data-moteur="${m}" data-champ="temperature"></td>
+    `;
+    corps.appendChild(tr);
+  });
+}
+
+document.getElementById("et-enregistrer").addEventListener("click", async () => {
+  const statut = document.getElementById("et-statut");
+  const date = document.getElementById("et-date").value;
+  const lignesParMoteur = {};
+
+  document.querySelectorAll("#et-corps input").forEach(input => {
+    const m = input.dataset.moteur, champ = input.dataset.champ;
+    if (!lignesParMoteur[m]) lignesParMoteur[m] = { moteur: m };
+    lignesParMoteur[m][champ] = input.value;
+  });
+
+  const mesures = Object.values(lignesParMoteur).filter(l => l.vibDE !== "" && l.vibNDE !== "" && l.temperature !== "");
+  if (mesures.length === 0) {
+    statut.style.color = "var(--red)";
+    statut.textContent = "Remplis au moins une ligne complète (Vib DE + Vib NDE + Température).";
+    return;
+  }
+
+  statut.style.color = "";
+  statut.textContent = `Enregistrement de ${mesures.length} ligne(s)...`;
+
+  try{
+    const reponse = await fetch(POST_LOT_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ date, mesures }) });
+    const donnees = await reponse.json();
+    if(!reponse.ok) throw new Error(donnees.erreur || ("HTTP " + reponse.status));
+    statut.style.color = "var(--cyan)";
+    statut.textContent = `${donnees.nb_enregistrees} mesure(s) enregistrée(s).` + (donnees.moteurs_ignores && donnees.moteurs_ignores.length ? ` Ignorés (inconnus): ${donnees.moteurs_ignores.join(", ")}` : "");
+    document.querySelectorAll("#et-corps input").forEach(i => i.value = "");
+    chargerDonnees();
+  } catch(err){
+    statut.style.color = "var(--red)";
+    statut.textContent = "Erreur : " + err.message;
+  }
+});
+
+document.getElementById("form-saisie").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const bouton = document.getElementById("f-submit");
+  const statut = document.getElementById("f-statut");
+  const corps = {
+    moteur: moteurActif,
+    vibDE: document.getElementById("f-vibde").value,
+    vibNDE: document.getElementById("f-vibnde").value,
+    temperature: document.getElementById("f-temp").value,
+  };
+  bouton.disabled = true; bouton.textContent = "Envoi...";
+  statut.textContent = ""; statut.style.color = "";
+  try{
+    const reponse = await fetch(POST_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
+    const donnees = await reponse.json();
+    if(!reponse.ok) throw new Error(donnees.erreur || ("HTTP " + reponse.status));
+    statut.style.color = "var(--cyan)";
+    statut.textContent = `Enregistré — ${donnees.niveau} · H=${Math.round(donnees.H * 100)}%`;
+    document.getElementById("form-saisie").reset();
+    chargerDonnees().then(() => render());
+  } catch(err){
+    statut.style.color = "var(--red)";
+    statut.textContent = "Erreur : " + err.message;
+  } finally {
+    bouton.disabled = false; bouton.textContent = "Enregistrer";
+  }
+});
+
+function couleursGraphique(){
+  return modeActuel === "light"
+    ? { axe: "#5b6472", grille: "#dbe1e9", legende: "#1b222c" }
+    : { axe: "#7c8695", grille: "#1e2531", legende: "#e8ecf1" };
+}
+
+function construireGraphique(m){
+  const d = DONNEES[m];
+  const c = couleursGraphique();
+  const series = [
+    { name: "Vibration (% seuil)", data: d.dates.map((dt,idx)=>[dt, d.vib_pct[idx]]) },
+    { name: "Température (% seuil)", data: d.dates.map((dt,idx)=>[dt, d.temp_pct[idx]]) },
+  ];
+  const options = {
+    chart: { type: "line", height: 340, background: "transparent", toolbar: { show: false }, fontFamily: "Inter, sans-serif", animations: { speed: 350 } },
+    theme: { mode: modeActuel === "light" ? "light" : "dark" }, series: series, colors: ["#35c7d6", "#f0a83c"],
+    stroke: { width: 2.4, curve: "smooth" }, grid: { borderColor: c.grille, strokeDashArray: 3 },
+    xaxis: { type: "datetime", labels: { style: { colors: c.axe, fontSize: "11px" } }, axisBorder: { color: c.grille }, axisTicks: { color: c.grille } },
+    yaxis: { min: 0, max: 130, labels: { style: { colors: c.axe, fontSize: "11px" }, formatter: v => v.toFixed(0) + "%" } },
+    annotations: { yaxis: [
+      { y: 75, borderColor: "#f0a83c", strokeDashArray: 4, label: { text: "Seuil alerte", style: { color: "#0e1218", background: "#f0a83c", fontSize: "10px" } } },
+      { y: 100, borderColor: "#f14c4c", strokeDashArray: 4, label: { text: "Seuil critique", style: { color: "#0e1218", background: "#f14c4c", fontSize: "10px" } } },
+    ]},
+    tooltip: { theme: modeActuel === "light" ? "light" : "dark", x: { format: "dd MMM yyyy" } },
+    legend: { labels: { colors: c.legende }, fontSize: "12px", markers: { radius: 3 } },
+  };
+  if (chart) chart.updateOptions(options);
+  else { chart = new ApexCharts(document.getElementById("chart"), options); chart.render(); }
+}
+
+
+function construireConsole(m){
+  const d = DONNEES[m];
+  const cons = document.getElementById("console");
+  cons.innerHTML = "";
+  for (let i = d.dates.length - 1; i >= 0; i--) {
+    const niveau = d.niveau[i];
+    const couleur = COULEUR[niveau] || COULEUR.NORMAL;
+    const ligne = document.createElement("div");
+    ligne.className = "log-line";
+    ligne.innerHTML = `<span class="log-date">${String(d.dates[i]).slice(5,10)}</span>
+      <span><span class="log-vals">VIB ${d.vibDE[i]}/${d.vibNDE[i]} mm/s · T ${d.temp[i]}°C</span>
+      <span class="log-diag" style="color:${couleur}">${d.diagnostic[i] || "—"}</span></span>`;
+    cons.appendChild(ligne);
+  }
+}
+
+function render(){
+  if (!moteurActif || !DONNEES[moteurActif]) {
+    document.getElementById("dt-titre").textContent = moteurActif || "—";
+    document.getElementById("dt-description").textContent = "Aucune mesure enregistrée pour ce moteur pour l'instant.";
+    document.getElementById("sr-moteur-nom").textContent = moteurActif || "";
+    return;
+  }
+  const i = dernierIndex(moteurActif);
+  const d = DONNEES[moteurActif];
+  const niveau = d.niveau[i];
+  const couleur = COULEUR[niveau] || COULEUR.NORMAL;
+
+  document.getElementById("dt-titre").textContent = moteurActif;
+  document.getElementById("dt-description").textContent = `${d.zone} — ${d.description || ""}`;
+  document.getElementById("sr-moteur-nom").textContent = moteurActif;
+  const badge = document.getElementById("dt-badge");
+  badge.textContent = niveau; badge.style.color = couleur;
+
+  document.getElementById("dt-vibde").textContent = d.vibDE[i].toFixed(2) + " mm/s";
+  document.getElementById("dt-vibnde").textContent = d.vibNDE[i].toFixed(2) + " mm/s";
+  document.getElementById("dt-temp").textContent = d.temp[i].toFixed(1) + " °C";
+
+  const hPct = Math.round(d.h[i]*100);
+  const gaugeFill = document.getElementById("gauge-h");
+  gaugeFill.style.width = Math.min(hPct,130)/1.3 + "%";
+  gaugeFill.style.background = couleur;
+  document.getElementById("gauge-h-val").textContent = hPct + "% — " + (hPct>=100?"seuil critique atteint":hPct>=75?"seuil d'alerte dépassé":"fonctionnement normal");
+
+  const rul = infoRUL(moteurActif);
+  document.getElementById("gauge-rul-val").textContent = rul.texte;
+  document.getElementById("gauge-rul-val").style.color = rul.couleur;
+
+  document.getElementById("console-moteur").textContent = moteurActif;
+  construireGraphique(moteurActif);
+  construireConsole(moteurActif);
+  document.getElementById("derniere-maj").textContent = "dernière mesure : " + d.dates[i];
+}
+
+function majKPI(){
+  const tousLesMoteurs = Object.keys(DONNEES);
+  let nbNormal = 0, nbAlerte = 0, nbCritique = 0;
+  tousLesMoteurs.forEach(m => {
+    const niv = DONNEES[m].niveau[dernierIndex(m)];
+    if (niv === "NORMAL") nbNormal++; else if (niv === "ALERTE") nbAlerte++; else if (niv === "CRITIQUE") nbCritique++;
+  });
+  const totalMoteursInventaire = Object.values(ZONES_MOTEURS).reduce((s,l) => s + l.length, 0) || tousLesMoteurs.length;
+  document.getElementById("kpi-total").textContent = totalMoteursInventaire;
+  document.getElementById("kpi-normal").textContent = nbNormal;
+  document.getElementById("kpi-alerte").textContent = nbAlerte;
+  document.getElementById("kpi-critique").textContent = nbCritique;
+  document.getElementById("footer-nb").textContent = totalMoteursInventaire;
+
+  const moteursCritiques = tousLesMoteurs.filter(m => DONNEES[m].niveau[dernierIndex(m)] === "CRITIQUE");
+  const bandeau = document.getElementById("bandeau-alarme");
+  if (moteursCritiques.length > 0) {
+    bandeau.classList.add("actif");
+    document.getElementById("texte-alarme").textContent = `ALARME — ${moteursCritiques.length} moteur(s) en état critique : ${moteursCritiques.slice(0,8).join(", ")}${moteursCritiques.length>8?"...":""}`;
+  } else { bandeau.classList.remove("actif"); }
+}
+
+// --- Message d'intervention à afficher au technicien, selon le niveau de sévérité du moteur ---
+function missionTechnicien(niveau){
+  if (niveau === "CRITIQUE") return "Vérifier les roulements ou toute obstruction pouvant empêcher le moteur de tourner correctement";
+  if (niveau === "ALERTE") return "Nettoyage du ventilateur";
+  return "—";
+}
+
+// --- Construit la liste des interventions (ALERTE/CRITIQUE) triée : critique d'abord ---
+function listeMissions(){
+  return Object.keys(DONNEES)
+    .filter(m => ["ALERTE","CRITIQUE"].includes(DONNEES[m].niveau[dernierIndex(m)]))
+    .map(m => {
+      const i = dernierIndex(m);
+      const d = DONNEES[m];
+      const rulInfo = infoRUL(m);
+      return {
+        zone: d.zone, moteur: m, description: d.description || "—",
+        niveau: d.niveau[i], priorite: d.niveau[i] === "CRITIQUE" ? "URGENTE" : "PLANIFIÉE",
+        diagnostic: missionTechnicien(d.niveau[i]),
+        rul: rulInfo.jours, rulTexte: rulInfo.court,
+        vibDE: d.vibDE[i], vibNDE: d.vibNDE[i], temperature: d.temp[i], dateMesure: d.dates[i],
+      };
+    })
+    .sort((a,b) => (a.niveau === b.niveau) ? a.moteur.localeCompare(b.moteur) : (a.niveau === "CRITIQUE" ? -1 : 1));
+}
+
+// --- Construit le tableau visible dans l'onglet "Missions techniciens" du dashboard ---
+function construireVueMissions(){
+  const missions = listeMissions();
+  const nbUrgentes = missions.filter(x => x.priorite === "URGENTE").length;
+  const nbPlanifiees = missions.filter(x => x.priorite === "PLANIFIÉE").length;
+
+  document.getElementById("missions-resume").innerHTML = `
+    <div class="resume-chip"><span class="rc-val" style="color:var(--red)">${nbUrgentes}</span><span class="rc-label">Interventions urgentes</span></div>
+    <div class="resume-chip"><span class="rc-val" style="color:var(--amber)">${nbPlanifiees}</span><span class="rc-label">Interventions planifiées</span></div>
+    <div class="resume-chip"><span class="rc-val" style="color:var(--cyan)">${missions.length}</span><span class="rc-label">Total missions</span></div>
+  `;
+
+  const corps = document.getElementById("corps-missions");
+  corps.innerHTML = "";
+  if (missions.length === 0) {
+    corps.innerHTML = `<tr><td colspan="10" style="text-align:center; color:var(--text-faint); padding:22px;">Aucune intervention requise actuellement — tous les moteurs sont dans les normes.</td></tr>`;
+    construireCourbesMissions(missions);
+    return;
+  }
+  missions.forEach(mi => {
+    const couleur = mi.niveau === "CRITIQUE" ? "var(--red)" : "var(--amber)";
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td class="mono">${mi.zone}</td>
+      <td class="mono">${mi.moteur}</td>
+      <td>${mi.description}</td>
+      <td><span class="badge-petit" style="color:${couleur}">${mi.niveau}</span></td>
+      <td style="color:${couleur}; font-weight:600;">${mi.priorite}</td>
+      <td>${mi.diagnostic}</td>
+      <td class="mono">${mi.rul !== null ? mi.rul + " j" : "—"}</td>
+      <td class="mono">${mi.vibDE.toFixed(2)}</td>
+      <td class="mono">${mi.vibNDE.toFixed(2)}</td>
+      <td class="mono">${mi.temperature.toFixed(1)}</td>
+    `;
+    corps.appendChild(tr);
+  });
+
+  construireCourbesMissions(missions);
+}
+
+// --- Construit / met à jour une mini-courbe (vibration & température) pour chaque machine en mission ---
+function construireCourbesMissions(missions){
+  const grille = document.getElementById("grille-courbes-missions");
+  const c = couleursGraphique();
+  const codesActuels = missions.map(mi => mi.moteur);
+
+  // Détruit les graphiques des machines qui ne sont plus dans la liste (résolues) et retire leurs cartes
+  Object.keys(graphiquesMissions).forEach(code => {
+    if (!codesActuels.includes(code)) {
+      graphiquesMissions[code].destroy();
+      delete graphiquesMissions[code];
+      const carteObsolete = document.getElementById(`carte-courbe-${code}`);
+      if (carteObsolete) carteObsolete.remove();
+    }
+  });
+
+  if (missions.length === 0) { grille.innerHTML = ""; return; }
+
+  missions.forEach(mi => {
+    const d = DONNEES[mi.moteur];
+    let carte = document.getElementById(`carte-courbe-${mi.moteur}`);
+    if (!carte) {
+      carte = document.createElement("div");
+      carte.className = "carte-courbe";
+      carte.id = `carte-courbe-${mi.moteur}`;
+      const couleurBadge = mi.niveau === "CRITIQUE" ? "var(--red)" : "var(--amber)";
+      carte.innerHTML = `
+        <div class="carte-courbe-head">
+          <span class="cc-titre disp">${mi.moteur}</span>
+          <span class="badge-petit" style="color:${couleurBadge}">${mi.niveau}</span>
+        </div>
+        <div class="cc-desc">${mi.description}</div>
+        <div id="mini-chart-${mi.moteur}" class="mini-chart"></div>
+      `;
+      grille.appendChild(carte);
+    }
+
+    const options = {
+      chart: { type: "line", height: 180, background: "transparent", toolbar: { show: false }, fontFamily: "Inter, sans-serif", animations: { speed: 250 } },
+      theme: { mode: modeActuel === "light" ? "light" : "dark" },
+      series: [
+        { name: "Vibration (% seuil)", data: d.dates.map((dt,idx)=>[dt, d.vib_pct[idx]]) },
+        { name: "Température (% seuil)", data: d.dates.map((dt,idx)=>[dt, d.temp_pct[idx]]) },
+      ],
+      colors: ["#35c7d6", "#f0a83c"],
+      stroke: { width: 2, curve: "smooth" },
+      grid: { borderColor: c.grille, strokeDashArray: 3 },
+      xaxis: { type: "datetime", labels: { style: { colors: c.axe, fontSize: "9px" } }, axisBorder: { color: c.grille }, axisTicks: { color: c.grille } },
+      yaxis: { min: 0, max: 130, labels: { style: { colors: c.axe, fontSize: "9px" }, formatter: v => v.toFixed(0) + "%" } },
+      annotations: { yaxis: [
+        { y: 75, borderColor: "#f0a83c", strokeDashArray: 3 },
+        { y: 100, borderColor: "#f14c4c", strokeDashArray: 3 },
+      ]},
+      tooltip: { theme: modeActuel === "light" ? "light" : "dark", x: { format: "dd MMM" } },
+      legend: { show: false },
+    };
+
+    if (graphiquesMissions[mi.moteur]) {
+      graphiquesMissions[mi.moteur].updateOptions(options);
+    } else {
+      graphiquesMissions[mi.moteur] = new ApexCharts(document.getElementById(`mini-chart-${mi.moteur}`), options);
+      graphiquesMissions[mi.moteur].render();
+    }
+  });
+}
+
+// --- Génère un rapport Excel (.xlsx) professionnel avec mise en forme, couleurs, en-têtes et synthèse ---
+async function genererRapportExcel(){
+  const boutonExcel = document.getElementById("btn-export-excel");
+  const texteOriginal = boutonExcel.textContent;
+  boutonExcel.disabled = true; boutonExcel.textContent = "Génération...";
+
+  try{
+    const missions = listeMissions();
+    const tousLesMoteurs = Object.keys(DONNEES);
+    const nbUrgentes = missions.filter(x => x.priorite === "URGENTE").length;
+    const nbPlanifiees = missions.filter(x => x.priorite === "PLANIFIÉE").length;
+
+    const COULEUR_ENTETE = "FF1B2230";
+    const COULEUR_ACCENT = "FF35C7D6";
+    const COULEUR_URGENT = "FFF9D2D2";
+    const COULEUR_URGENT_TXT = "FFB40000";
+    const COULEUR_PLANIF = "FFFCEBD0";
+    const COULEUR_PLANIF_TXT = "FF9C6300";
+    const BORDURE = { style: "thin", color: { argb: "FFDDDDDD" } };
+
+    const classeur = new ExcelJS.Workbook();
+    classeur.creator = "Canpack Morocco — Atelier électrique";
+    classeur.created = new Date();
+
+    // ---------- Feuille 1 : Rapport de missions ----------
+    const feuille = classeur.addWorksheet("Missions techniciens", {
+      views: [{ state: "frozen", ySplit: 5 }],
+      pageSetup: { orientation: "landscape", fitToPage: true, fitToWidth: 1 },
+    });
+
+    feuille.mergeCells("A1:J1");
+    const titre = feuille.getCell("A1");
+    titre.value = "CANPACK MOROCCO — RAPPORT DE MISSIONS TECHNICIENS";
+    titre.font = { name: "Calibri", size: 16, bold: true, color: { argb: "FFFFFFFF" } };
+    titre.alignment = { vertical: "middle" };
+    titre.fill = { type: "pattern", pattern: "solid", fgColor: { argb: COULEUR_ENTETE } };
+    feuille.getRow(1).height = 30;
+
+    feuille.mergeCells("A2:J2");
+    const sousTitre = feuille.getCell("A2");
+    const maintenant = new Date();
+    sousTitre.value = `Atelier électrique — Maintenance prédictive · Généré le ${maintenant.toLocaleDateString("fr-FR")} à ${maintenant.toLocaleTimeString("fr-FR")}`;
+    sousTitre.font = { name: "Calibri", size: 10, italic: true, color: { argb: "FFFFFFFF" } };
+    sousTitre.fill = { type: "pattern", pattern: "solid", fgColor: { argb: COULEUR_ENTETE } };
+    feuille.getRow(2).height = 18;
+
+    feuille.mergeCells("A3:J3");
+    const resume = feuille.getCell("A3");
+    resume.value = `${missions.length} intervention(s) au total  —  ${nbUrgentes} urgente(s)  —  ${nbPlanifiees} planifiée(s)`;
+    resume.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FF0E1218" } };
+    resume.fill = { type: "pattern", pattern: "solid", fgColor: { argb: COULEUR_ACCENT } };
+    resume.alignment = { vertical: "middle" };
+    feuille.getRow(3).height = 22;
+    feuille.getRow(4).height = 6;
+
+    const entetes = ["Zone","Moteur","Description","Statut","Priorité","Diagnostic","RUL estimée (jours)","Vib. DE (mm/s)","Vib. NDE (mm/s)","Température (°C)"];
+    const ligneEntete = feuille.getRow(5);
+    entetes.forEach((texte, idx) => {
+      const cell = ligneEntete.getCell(idx + 1);
+      cell.value = texte;
+      cell.font = { name: "Calibri", size: 10.5, bold: true, color: { argb: "FFFFFFFF" } };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: COULEUR_ENTETE } };
+      cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
+      cell.border = { top: BORDURE, bottom: BORDURE, left: BORDURE, right: BORDURE };
+    });
+    ligneEntete.height = 28;
+
+    if (missions.length === 0) {
+      const ligneVide = feuille.addRow(["Aucune intervention requise actuellement — tous les moteurs sont dans les normes."]);
+      feuille.mergeCells(`A${ligneVide.number}:J${ligneVide.number}`);
+      ligneVide.getCell(1).alignment = { horizontal: "center" };
+      ligneVide.getCell(1).font = { italic: true, color: { argb: "FF7C8695" } };
+      ligneVide.height = 22;
+    } else {
+      missions.forEach(mi => {
+        const ligne = feuille.addRow([
+          mi.zone, mi.moteur, mi.description, mi.niveau, mi.priorite, mi.diagnostic,
+          mi.rul !== null ? mi.rul : "—",
+          Number(mi.vibDE.toFixed(2)), Number(mi.vibNDE.toFixed(2)), Number(mi.temperature.toFixed(1)),
+        ]);
+        const estUrgent = mi.priorite === "URGENTE";
+        const fond = estUrgent ? COULEUR_URGENT : COULEUR_PLANIF;
+        const texteCouleur = estUrgent ? COULEUR_URGENT_TXT : COULEUR_PLANIF_TXT;
+        ligne.eachCell((cell, colNumber) => {
+          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: fond } };
+          cell.border = { top: BORDURE, bottom: BORDURE, left: BORDURE, right: BORDURE };
+          cell.font = (colNumber === 4 || colNumber === 5)
+            ? { name: "Calibri", size: 10.5, bold: true, color: { argb: texteCouleur } }
+            : { name: "Calibri", size: 10.5, color: { argb: "FF262E3D" } };
+          cell.alignment = { vertical: "middle", horizontal: (colNumber <= 3 || colNumber === 6) ? "left" : "center" };
+        });
+        ligne.height = 20;
+      });
+    }
+
+    feuille.columns = [
+      { width: 14 }, { width: 12 }, { width: 26 }, { width: 12 }, { width: 13 },
+      { width: 36 }, { width: 18 }, { width: 15 }, { width: 15 }, { width: 15 },
+    ];
+    feuille.autoFilter = { from: "A5", to: "J5" };
+
+    // ---------- Feuille 2 : Synthèse du parc moteurs ----------
+    const feuilleSynth = classeur.addWorksheet("Synthèse");
+    feuilleSynth.mergeCells("A1:B1");
+    const tSynth = feuilleSynth.getCell("A1");
+    tSynth.value = "Synthèse de l'état du parc moteurs";
+    tSynth.font = { name: "Calibri", size: 14, bold: true, color: { argb: "FFFFFFFF" } };
+    tSynth.fill = { type: "pattern", pattern: "solid", fgColor: { argb: COULEUR_ENTETE } };
+    tSynth.alignment = { vertical: "middle" };
+    feuilleSynth.getRow(1).height = 28;
+    feuilleSynth.getRow(2).height = 6;
+
+    let nbNormal = 0, nbAlerteTotal = 0, nbCritiqueTotal = 0;
+    tousLesMoteurs.forEach(m => {
+      const niv = DONNEES[m].niveau[dernierIndex(m)];
+      if (niv === "NORMAL") nbNormal++; else if (niv === "ALERTE") nbAlerteTotal++; else if (niv === "CRITIQUE") nbCritiqueTotal++;
+    });
+
+    const donneesSynth = [
+      ["Indicateur", "Valeur"],
+      ["Moteurs suivis au total", tousLesMoteurs.length],
+      ["Moteurs en état normal", nbNormal],
+      ["Moteurs à surveiller (alerte)", nbAlerteTotal],
+      ["Moteurs en état critique", nbCritiqueTotal],
+      ["Interventions urgentes à planifier", nbUrgentes],
+      ["Interventions planifiées", nbPlanifiees],
+      ["Date de génération", maintenant.toLocaleDateString("fr-FR") + " " + maintenant.toLocaleTimeString("fr-FR")],
+    ];
+    donneesSynth.forEach((ligneVals, idx) => {
+      const r = feuilleSynth.addRow(ligneVals);
+      if (idx === 0) {
+        r.eachCell(c => {
+          c.font = { name: "Calibri", bold: true, color: { argb: "FFFFFFFF" } };
+          c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: COULEUR_ENTETE } };
+          c.border = { top: BORDURE, bottom: BORDURE, left: BORDURE, right: BORDURE };
+        });
+        r.height = 22;
+      } else {
+        r.eachCell((c, colNum) => {
+          c.border = { top: BORDURE, bottom: BORDURE, left: BORDURE, right: BORDURE };
+          c.font = { name: "Calibri", bold: colNum === 2 };
+        });
+      }
+    });
+    feuilleSynth.columns = [{ width: 36 }, { width: 22 }];
+
+    const tampon = await classeur.xlsx.writeBuffer();
+    const blob = new Blob([tampon], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `canpack_rapport_missions_techniciens_${new Date().toISOString().slice(0,10)}.xlsx`;
+    a.click(); URL.revokeObjectURL(url);
+  } catch(err){
+    alert("Erreur lors de la génération du rapport Excel : " + err.message);
+    console.error(err);
+  } finally {
+    boutonExcel.disabled = false; boutonExcel.textContent = texteOriginal;
+  }
+}
+
+document.getElementById("btn-rapport").addEventListener("click", () => { afficherVue("missions"); construireVueMissions(); });
+document.getElementById("btn-export-excel").addEventListener("click", genererRapportExcel);
+
+// --- Mode sombre / clair ---
+function appliquerTheme(mode){
+  modeActuel = mode;
+  document.documentElement.setAttribute("data-theme", mode);
+  document.getElementById("btn-theme-texte").textContent = mode === "light" ? "Mode sombre" : "Mode clair";
+  document.getElementById("btn-theme").firstChild.textContent = (mode === "light" ? "🌙" : "☀️") + " ";
+  try { localStorage.setItem("canpack-theme", mode); } catch(e) {}
+
+  // Retheme les graphiques déjà construits sans attendre le prochain rafraîchissement
+  if (chart && moteurActif) construireGraphique(moteurActif);
+  if (vueCourante === "missions") construireCourbesMissions(listeMissions());
+}
+document.getElementById("btn-theme").addEventListener("click", () => {
+  appliquerTheme(modeActuel === "dark" ? "light" : "dark");
+});
+(function initTheme(){
+  let sauvegarde = "dark";
+  try { sauvegarde = localStorage.getItem("canpack-theme") || "dark"; } catch(e) {}
+  appliquerTheme(sauvegarde);
+})();
+
+function tickHorloge(){ document.getElementById("horloge").textContent = new Date().toLocaleTimeString("fr-FR"); }
+setInterval(tickHorloge, 1000); tickHorloge();
+
+chargerZonesMoteurs().then(() => chargerDonnees().then(() => { construireVueZones(); afficherVue("zones"); }));
+setInterval(chargerDonnees, INTERVALLE_RAFRAICHISSEMENT_MS);
+</script>
+</body>
+</html>
